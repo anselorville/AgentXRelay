@@ -1,0 +1,6 @@
+https://{$RELAY_DOMAIN} {
+	reverse_proxy relay:47831 {
+		header_up X-Real-IP {remote_host}
+		header_up -CF-Connecting-IP
+	}
+}

@@ -1,0 +1,13 @@
+{
+  "name": "agentx-relay",
+  "version": "1.0.0",
+  "engines": { "node": ">=22.18.0" },
+  "license": "SEE LICENSE IN LICENSE",
+  "repository": "https://github.com/anselorville/AgentXRelay",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning src/index.mjs serve",
+    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.mjs"
+  }
+}

@@ -1,0 +1,55 @@
+services:
+  relay:
+    build: .
+    restart: unless-stopped
+    init: true
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    environment:
+      AGENTX_PUBLIC_URL: "https://${RELAY_DOMAIN:?Set RELAY_DOMAIN in .env}${RELAY_ORIGIN_PORT:-}"
+      AGENTX_TRUST_PROXY: "1"
+      AGENTX_REGISTRATION: "${AGENTX_REGISTRATION:-owner_managed}"
+      RESEND_API_KEY: "${RESEND_API_KEY:-}"
+      RESEND_FROM: "${RESEND_FROM:-}"
+      AGENTX_TEXT_OPENAI_KEY: "${AGENTX_TEXT_OPENAI_KEY:-}"
+      AGENTX_TEXT_OPENAI_MODEL: "${AGENTX_TEXT_OPENAI_MODEL:-}"
+      AGENTX_TEXT_GEMINI_KEY: "${AGENTX_TEXT_GEMINI_KEY:-}"
+      AGENTX_TEXT_GEMINI_MODEL: "${AGENTX_TEXT_GEMINI_MODEL:-}"
+    volumes:
+      - relay_data:/data
+      - snapshots:/snapshots
+    tmpfs: ["/tmp:rw,nosuid,noexec,size=64m"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:47831/api/health').then(async r=>{if(!r.ok||!(await r.json()).ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      start_period: 5s
+      retries: 5
+    logging:
+      options: { max-size: "10m", max-file: "3" }
+
+  caddy:
+    build:
+      context: .
+      dockerfile: Dockerfile.caddy
+    depends_on:
+      relay:
+        condition: service_healthy
+    restart: unless-stopped
+    environment:
+      RELAY_DOMAIN: "${RELAY_DOMAIN:?Set RELAY_DOMAIN in .env}"
+    ports:
+      - "${RELAY_HTTP_BIND:-80}:80"
+      - "${RELAY_HTTPS_BIND:-443}:443"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    logging:
+      options: { max-size: "10m", max-file: "3" }
+
+volumes:
+  relay_data:
+  snapshots:
+  caddy_data:
+  caddy_config:
